@@ -4,7 +4,6 @@ Dataset: Telecom Customer Churn (Maven Analytics)
 Rubric: Automation + Drift Detection foundations
 """
 
-import glob
 import logging
 import random
 import shutil
@@ -62,12 +61,23 @@ class DataManager:
         logger.info(f"📥 Downloading {slug} via kagglehub...")
         try:
             dl_path = kagglehub.dataset_download(slug)
-            csvs = [f for f in glob.glob(f"{dl_path}/*.csv") if Path(f).is_file()]
-            if not csvs:
-                raise FileNotFoundError(f"No CSV files found in Kaggle download for {slug}")
-            shutil.copy2(csvs[0], out)
+            
+            # ✅ FIX: Explicitly target the main dataset file instead of relying on glob order
+            target_file = "telecom_customer_churn.csv"
+            source_path = Path(dl_path) / target_file
+            
+            if not source_path.exists():
+                # Fail-fast: list available files to help debug if Kaggle changes the dataset structure
+                available_files = [f.name for f in Path(dl_path).glob("*.csv")]
+                raise FileNotFoundError(
+                    f"Expected '{target_file}' not found in Kaggle download.\n"
+                    f"Available CSV files: {available_files}"
+                )
+            
+            shutil.copy2(source_path, out)
             logger.info(f"✅ Downloaded & saved to {out}")
             return out
+            
         except Exception as e:
             logger.error(f"❌ Kaggle download failed: {e}")
             raise
